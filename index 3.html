@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis 1000 Level - Anti Ulang</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: radial-gradient(circle, #22c55e 0%, #15803d 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            overflow: hidden;
+            color: #1a2e05;
+        }
+
+        .game-card {
+            background-color: #dcfce7;
+            border-radius: 30px;
+            box-shadow: 0 10px 0 #166534, 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+            width: 90%;
+            max-width: 400px;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header-box {
+            background-color: #bef264;
+            border-radius: 15px;
+            padding: 10px 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .flag-icon {
+            width: 40px;
+            height: 25px;
+            background: linear-gradient(to bottom, #ff0000 50%, #ffffff 50%);
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+
+        .question-box {
+            background-color: #f0fdf4;
+            border: 4px solid #86efac;
+            border-radius: 20px;
+            min-height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            margin-bottom: 25px;
+            font-size: 24px;
+            font-weight: 900;
+            text-transform: uppercase;
+            line-height: 1.2;
+        }
+
+        .btn-choice {
+            background-color: #bef264;
+            border: none;
+            border-bottom: 6px solid #a3e635;
+            border-radius: 15px;
+            padding: 15px;
+            font-size: 20px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.1s;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        .btn-choice:active {
+            transform: translateY(4px);
+            border-bottom-width: 2px;
+        }
+
+        .btn-revive {
+            background-color: #fbbf24;
+            border-bottom: 6px solid #d97706;
+        }
+
+        .timer-bar-container {
+            width: 100%;
+            height: 12px;
+            background: #bbf7d0;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+
+        .timer-bar {
+            height: 100%;
+            background: #ef4444;
+            width: 100%;
+            transition: width 0.1s linear;
+        }
+
+        .hearts {
+            color: #ef4444;
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(22, 101, 52, 0.98);
+            border-radius: 30px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            z-index: 20;
+            padding: 20px;
+        }
+
+        .shake {
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+            100% { transform: translateX(0); }
+        }
+        
+        .save-toast {
+            position: fixed;
+            top: 20px;
+            background: #bef264;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="saveToast" class="save-toast">Progres Disimpan!</div>
+
+    <div class="game-card" id="gameCard">
+        <!-- Hearts & Level -->
+        <div class="flex justify-between items-center px-2 mb-2">
+            <div class="hearts" id="heartsDisplay">❤️❤️❤️</div>
+            <div class="font-bold text-green-800">Skor: <span id="scoreDisplay">0</span></div>
+        </div>
+
+        <!-- Header -->
+        <div class="header-box">
+            <div class="flag-icon"></div>
+            <div class="font-black text-lg">LEVEL <span id="levelDisplay">1</span></div>
+        </div>
+
+        <!-- Timer -->
+        <div class="timer-bar-container">
+            <div id="timerBar" class="timer-bar"></div>
+        </div>
+
+        <!-- Question -->
+        <div class="question-box" id="questionText">
+            SEDANG MEMUAT...
+        </div>
+
+        <!-- Buttons -->
+        <div class="grid grid-cols-2 gap-4">
+            <button class="btn-choice" onclick="checkAnswer(false)">TIDAK</button>
+            <button class="btn-choice" onclick="checkAnswer(true)">YA</button>
+        </div>
+
+        <!-- Overlay Result -->
+        <div id="overlay" class="overlay">
+            <h1 id="overlayTitle" class="text-3xl font-black mb-2 text-center">NYAWA HABIS!</h1>
+            <p id="overlayMessage" class="mb-6 text-center text-sm opacity-90">Level Kamu: <span id="finalLevel">1</span></p>
+            
+            <!-- Opsi Lanjut (Checkpoint) -->
+            <button class="btn-choice btn-revive text-green-900" onclick="reviveAtLevel()">LANJUT LEVEL INI</button>
+            <button class="btn-choice bg-white text-green-800 border-gray-300" onclick="resetToZero()">ULANG DARI LEVEL 1</button>
+        </div>
+    </div>
+
+    <script>
+        // State Game
+        let currentLevel = parseInt(localStorage.getItem('kuis_level')) || 1;
+        let score = 0;
+        let hearts = 3;
+        let timeLeft = 100;
+        let timerInterval;
+        let currentCorrect = true;
+
+        const databaseKuis = [
+            { q: "Apakah tomat itu buah?", a: true },
+            { q: "Apakah matahari terbit dari barat?", a: false },
+            { q: "Apakah air mendidih pada suhu 100°C?", a: true },
+            { q: "Apakah paus adalah ikan?", a: false },
+            { q: "Apakah madu bisa basi?", a: false },
+            { q: "Apakah nyamuk punya gigi?", a: true },
+            { q: "Apakah gajah bisa melompat?", a: false },
+            { q: "Apakah benua terbesar adalah Asia?", a: true },
+            { q: "Apakah laba-laba adalah serangga?", a: false },
+            { q: "Apakah kelelawar adalah burung?", a: false },
+            { q: "Apakah jantung manusia punya 4 ruang?", a: true },
+            { q: "Apakah bulan memancarkan cahaya sendiri?", a: false },
+            { q: "Apakah semut bernapas lewat hidung?", a: false },
+            { q: "Apakah zebra punya garis hitam di atas putih?", a: true },
+            { q: "Apakah bumi itu datar?", a: false },
+            { q: "Apakah kaktus butuh banyak air?", a: false },
+            { q: "Apakah berlian berasal dari batu bara?", a: true },
+            { q: "Apakah tidur siang bikin pintar?", a: true },
+            { q: "Apakah kita bisa bersin saat tidur?", a: false },
+            { q: "Apakah penguin tinggal di kutub utara?", a: false }
+        ];
+
+        const bankSoalHarian = [
+            "Apakah sikat gigi harus diganti tiap 3 bulan?",
+            "Apakah mandi air hangat bisa bikin rileks?",
+            "Apakah nasi mengandung banyak gula?",
+            "Apakah menguap tanda kurang oksigen?",
+            "Apakah kuku terus tumbuh setelah mati?",
+            "Apakah lidah bisa merasakan pahit di belakang?",
+            "Apakah manusia punya 5 indra utama?",
+            "Apakah minum sambil berdiri berbahaya?",
+            "Apakah tidur 8 jam itu ideal?",
+            "Apakah sarapan itu penting bagi energi?",
+            "Apakah kulit manusia organ terbesar?",
+            "Apakah kura-kura bisa hidup 100 tahun?",
+            "Apakah tulang manusia lebih kuat dari beton?",
+            "Apakah otak berhenti bekerja saat tidur?",
+            "Apakah suara petir lebih cepat dari kilat?",
+            "Apakah ikan mas punya ingatan 3 detik?",
+            "Apakah kucing punya 9 nyawa?",
+            "Apakah ular adalah hewan berdarah dingin?",
+            "Apakah burung terbang ke selatan saat dingin?",
+            "Apakah kelinci suka makan wortel saja?"
+        ];
+
+        function saveProgress() {
+            localStorage.setItem('kuis_level', currentLevel);
+            const toast = document.getElementById('saveToast');
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 1500);
+        }
+
+        function generateQuestion() {
+            let item;
+            const combined = [...databaseKuis, ...bankSoalHarian];
+            
+            // Logika soal dinamis agar tidak membosankan sampai 1000 level
+            if (currentLevel <= combined.length) {
+                item = combined[currentLevel - 1];
+            } else {
+                const randomIndex = (currentLevel * 7) % combined.length; 
+                item = combined[randomIndex];
+            }
+
+            let rawQuestion = typeof item === 'string' ? { q: item, a: (currentLevel % 2 === 0) } : item;
+
+            document.getElementById('questionText').innerText = rawQuestion.q.toUpperCase();
+            document.getElementById('levelDisplay').innerText = currentLevel;
+            currentCorrect = rawQuestion.a;
+            
+            resetTimer();
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            // Kecepatan meningkat setiap 20 level
+            const baseSpeed = 8; 
+            const speed = Math.max(2.5, baseSpeed - (currentLevel / 40));
+            timeLeft = 100;
+            const step = 100 / (speed * 10); 
+            
+            timerInterval = setInterval(() => {
+                timeLeft -= step;
+                document.getElementById('timerBar').style.width = timeLeft + "%";
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    wrongAnswer();
+                }
+            }, 100);
+        }
+
+        function checkAnswer(userChoice) {
+            if (userChoice === currentCorrect) {
+                nextLevel();
+            } else {
+                wrongAnswer();
+            }
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            score += 10;
+            document.getElementById('scoreDisplay').innerText = score;
+            
+            if (currentLevel % 5 === 0) saveProgress(); // Auto-save tiap 5 level
+
+            if (currentLevel > 1000) {
+                showVictory();
+            } else {
+                generateQuestion();
+            }
+        }
+
+        function wrongAnswer() {
+            hearts--;
+            updateHearts();
+            
+            const card = document.getElementById('gameCard');
+            card.classList.add('shake');
+            setTimeout(() => card.classList.remove('shake'), 500);
+
+            if (hearts <= 0) {
+                showGameOver();
+            } else {
+                generateQuestion();
+            }
+        }
+
+        function updateHearts() {
+            let h = "";
+            for(let i=0; i<3; i++) {
+                h += (i < hearts) ? "❤️" : "🖤";
+            }
+            document.getElementById('heartsDisplay').innerText = h;
+        }
+
+        function showGameOver() {
+            clearInterval(timerInterval);
+            const overlay = document.getElementById('overlay');
+            document.getElementById('finalLevel').innerText = currentLevel;
+            overlay.style.display = 'flex';
+        }
+
+        function reviveAtLevel() {
+            // Lanjut dari level yang sama, tapi skor direset atau dikurangi sedikit
+            hearts = 3;
+            score = Math.max(0, score - 50); 
+            document.getElementById('scoreDisplay').innerText = score;
+            document.getElementById('overlay').style.display = 'none';
+            updateHearts();
+            generateQuestion();
+        }
+
+        function resetToZero() {
+            localStorage.removeItem('kuis_level');
+            currentLevel = 1;
+            score = 0;
+            hearts = 3;
+            document.getElementById('scoreDisplay').innerText = "0";
+            document.getElementById('overlay').style.display = 'none';
+            updateHearts();
+            generateQuestion();
+        }
+
+        function showVictory() {
+            clearInterval(timerInterval);
+            const overlay = document.getElementById('overlay');
+            document.getElementById('overlayTitle').innerText = "KAMU JUARANYA!";
+            document.getElementById('overlayMessage').innerText = "Berhasil melewati 1000 Level!";
+            overlay.style.display = 'flex';
+        }
+
+        window.onload = () => {
+            generateQuestion();
+        };
+    </script>
+</body>
+</html>
